@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 关键修改：添加 user-scalable=no 禁止缩放，同时设置初始缩放为1.0 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>鸣依个人主页</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- 加载动画层（小狗+横条） -->
+    <div id="loader" class="loader">
+        <div class="dog">
+            <div class="dog-face">
+                <div class="ear left"></div>
+                <div class="ear right"></div>
+                <div class="eye left"></div>
+                <div class="eye right"></div>
+                <div class="nose"></div>
+            </div>
+        </div>
+        <div class="progress-bar">
+            <div class="progress"></div>
+        </div>
+    </div>
+
+    <!-- 背景画布（动态粒子蛛网） -->
+    <canvas id="webCanvas" width="1920" height="1080"></canvas>
+
+    <header class="top-nav glass">
+        <div class="nav-left">
+            <div class="logo-container" onclick="showSetting()">
+                <canvas id="leafCanvas" width="40" height="40"></canvas>
+            </div>
+            <span class="nav-title" id="nav-brand" onclick="showSearch()">鸣依个人主页</span>
+        </div>
+        <div class="nav-right">
+            <div class="language-card glass" id="language-card">
+                <span class="current-lang" id="current-lang">中文</span>
+                <span class="arrow">▼</span>
+                <div class="lang-dropdown" id="lang-dropdown">
+                    <div class="lang-option" data-lang="cn">中文</div>
+                    <div class="lang-option" data-lang="en">English</div>
+                    <div class="lang-option" data-lang="jp">日本語</div>
+                </div>
+            </div>
+            <button class="nav-btn" onclick="showSetting()">⚙️</button>
+        </div>
+    </header>
+
+    <!-- 可滑动的中央弹窗 -->
+    <div class="main-modal glass" id="main-modal">
+        <div class="modal-header">
+            <h1 class="main-title" id="page-title">鸣依<br>个人主页</h1>
+            <div class="datetime-display" id="datetime-display"></div>
+        </div>
+        <div class="modal-content-scrollable">
+            <p class="main-subtitle" id="page-subtitle">鸣依个人主页面</p>
+            <p class="update-tip" id="update-tip">持续更新优化</p>
+            <div class="btn-group">
+                <button id="btn-qq" class="btn primary" onclick="window.open('https://qm.qq.com/q/uVbaSuEA6s')">鸣依QQ</button>
+                <button id="btn-support" class="btn secondary" onclick="loadRandomText()">每日一句</button>
+            </div>
+            <div class="btn-group" style="margin-top:10px">
+                <button id="btn-music-search" class="btn music-search-btn" onclick="openMusicSearch()">🔍 在线搜索音乐</button>
+            </div>
+            <div class="btn-group" style="margin-top:10px">
+                <button id="btn-music-play" class="btn music-play-btn" onclick="openMusicPlay()">🎵 在线音乐播放</button>
+            </div>
+            <p class="scroll-tip" id="scroll-tip">欢迎来到鸣依的小世界</p>
+
+            <!-- 三个未开发占位模块 -->
+            <div class="unfinished-module">
+                <div class="module-title">功能一</div>
+                <div class="module-content">未开发</div>
+            </div>
+            <div class="unfinished-module">
+                <div class="module-title">功能二</div>
+                <div class="module-content">未开发</div>
+            </div>
+            <div class="unfinished-module">
+                <div class="module-title">功能三</div>
+                <div class="module-content">未开发</div>
+            </div>
+            <div style="height:20px"></div>
+        </div>
+    </div>
+
+    <!-- 设置模态框 -->
+    <div id="setting-modal" class="modal hidden">
+        <div class="modal-content glass">
+            <span class="close" onclick="closeSetting()" aria-label="关闭">&times;</span>
+            <h2 id="setting-title">设置</h2>
+            <label>
+                <input type="checkbox" id="web-toggle" checked onchange="toggleWeb()">
+                <span id="web-text">背景蛛网</span>
+            </label>
+            <label>
+                <input type="checkbox" id="gyro-toggle" checked onchange="toggleGyro()">
+                <span id="gyro-text">运动粒子</span>
+            </label>
+            <label>
+                <input type="checkbox" id="click-effect-toggle" checked onchange="toggleClickEffect()">
+                <span id="click-effect-text">点击特效</span>
+            </label>
+        </div>
+    </div>
+
+    <!-- 搜索模态框（原搜索功能） -->
+    <div id="search-modal" class="modal hidden">
+        <div class="modal-content glass">
+            <span class="close" onclick="closeSearch()" aria-label="关闭">&times;</span>
+            <h2 id="search-title">搜索</h2>
+            <div class="search-container">
+                <input type="text" id="search-input" placeholder="输入关键词..." onkeypress="handleSearchKeyPress(event)">
+                <button id="search-btn" onclick="performSearch()">搜索</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 在线音乐搜索卡片（使用统一透明样式） -->
+    <div id="music-search-card" class="music-search-card unified-glass hidden">
+        <div class="music-search-card-header">
+            <span>明月浩空音乐</span>
+            <span class="close" onclick="closeMusicSearch()">&times;</span>
+        </div>
+        <div class="music-search-card-body">
+            <iframe id="music-search-iframe" src="" frameborder="0" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <!-- 在线音乐播放卡片（使用统一透明样式） -->
+    <div id="music-play-card" class="music-search-card unified-glass hidden">
+        <div class="music-search-card-header">
+            <span>铜钟音乐</span>
+            <span class="close" onclick="closeMusicPlay()">&times;</span>
+        </div>
+        <div class="music-search-card-body">
+            <iframe id="music-play-iframe" src="" frameborder="0" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <!-- 音乐播放器卡片 -->
+    <div class="music-player-card" id="music-player-card">
+        <div class="music-player-body">
+            <div class="music-cover" id="music-cover" onclick="toggleInfo(event)">
+                <img src="https://img13.360buyimg.com/ddimg/jfs/t1/401733/3/14987/79128/69b45cbcF50f4bbaa/001542a438cdf7d6.jpg" alt="cover">
+            </div>
+            <div class="music-extra" id="music-extra">
+                <div class="music-search-section">
+                    <input type="text" id="music-search-input" placeholder="搜索歌曲..." onkeypress="handleMusicSearchKeyPress(event)">
+                    <button id="music-search-btn" onclick="searchMusic()">搜索</button>
+                </div>
+                <div class="music-search-results" id="music-search-results" style="display:none"></div>
+                <div class="music-now-playing">
+                    <div class="music-details">
+                        <div class="music-name" id="music-name">暂无播放</div>
+                        <div class="music-artist" id="music-artist">-</div>
+                    </div>
+                    <div class="progress-container">
+                        <input type="range" id="progress-bar" value="0" min="0" max="100" step="0.1">
+                    </div>
+                    <div class="music-controls">
+                        <button class="music-play-btn" id="music-play-btn" onclick="togglePlay(event)">▶</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <audio id="music-audio" style="display:none"></audio>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
